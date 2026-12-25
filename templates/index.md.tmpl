@@ -1,0 +1,27 @@
+---
+page_title: "Provider: Fleetspace"
+description: |-
+  {{ .Description }}
+---
+
+# Fleetspace provider
+
+{{ .Description }} It speaks to the `/api/v1/spaces` API, contract 0.9.0, and needs Terraform 1.11 or later.
+
+## Example
+
+{{ tffile "examples/provider/provider.tf" }}
+
+A complete Talos cluster is in [`examples/talos-cluster`](https://github.com/mecanoc/terraform-provider-fleetspace/tree/main/examples/talos-cluster).
+
+## Before you use it
+
+- **An unreachable API**: the API may answer `404` to everything from outside the networks it allows. The provider checks that the space itself answers before it concludes that a VM is gone. The plan fails, and does not offer to create everything again.
+- **A new image**: changing `boot_disk.image` replaces the VM. For nodes that upgrade themselves, keep `ignore_changes = [boot_disk.image]`.
+- **cloud-init**: its content is written neither in the state nor in the plan, so Terraform does not see it change. Raise `cloud_init.version` to send it again.
+- **Stops**: deleting a disk or changing cloud-init needs a stopped VM. The plan refuses it unless `allow_stopping_for_update = true`. A change of CPU or memory waits for the next stop. The system is asked to shut down, its power is never cut.
+- **Data disks**: removing a name from `data_disks` deletes the disk and its data; the plan says so.
+- **Backups**: `backup_plan` is required. `"none"` says explicitly that the VM is not backed up.
+- **Import**: the API does not tell everything (machine type, firmware, disk options). These values are taken from the configuration, unchecked. In `data_disks` and `nics`, use the ids of the API as names (`scsi1`, `net0`): with another name, the disk would be deleted and an empty one created.
+
+{{ .SchemaMarkdown }}

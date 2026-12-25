@@ -1,0 +1,39 @@
+# Layout and names required by the Terraform Registry.
+version: 2
+
+builds:
+  - binary: "{{ .ProjectName }}_v{{ .Version }}"
+    env: [CGO_ENABLED=0]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{ .Version }}"]
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+
+archives:
+  - formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files: [none*] # the provider alone
+
+checksum:
+  name_template: "{{ .ProjectName }}_{{ .Version }}_SHA256SUMS"
+  algorithm: sha256
+  extra_files:
+    - glob: terraform-registry-manifest.json
+      name_template: "{{ .ProjectName }}_{{ .Version }}_manifest.json"
+
+signs:
+  - artifacts: checksum
+    args: [--batch, --pinentry-mode, loopback, --passphrase-file, "{{ .Env.GPG_PASSPHRASE_FILE }}", --local-user, "{{ .Env.GPG_FINGERPRINT }}", --output, "${signature}", --detach-sign, "${artifact}"]
+
+release:
+  prerelease: auto
+  extra_files:
+    - glob: terraform-registry-manifest.json
+      name_template: "{{ .ProjectName }}_{{ .Version }}_manifest.json"
+
+changelog:
+  use: github
+  sort: asc
+  filters:
+    exclude: ["^docs", "^test", "^chore", "^ci", "^style"]

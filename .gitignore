@@ -1,0 +1,9 @@
+/terraform-provider-fleetspace
+/dist/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
+*.qcow2
+*.iso
